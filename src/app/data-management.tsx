@@ -147,9 +147,9 @@ export default function DataManagementScreen() {
   // demo data never leaves or enters through this screen (4.4)
   if (isDemoDataActive) return <Redirect href="/settings" />;
 
-  const showError = (error: unknown) => {
+  const showError = (operation: 'backup export' | 'backup import' | 'session export', error: unknown) => {
     // an ArchiveError is the user's file (not a backup, too new, unreadable); anything else is a bug
-    if (!(error instanceof ArchiveError)) Observe.reportError(error);
+    if (!(error instanceof ArchiveError)) Observe.reportError(new Error(`${operation} failed`));
     showAlert('Data Error', errorMessage(error));
   };
 
@@ -163,7 +163,7 @@ export default function DataManagementScreen() {
     try {
       announce(await exportFullBackup(destination));
     } catch (error) {
-      showError(error);
+      showError('backup export', error);
     } finally {
       setIsPreparingBackup(false);
     }
@@ -186,7 +186,7 @@ export default function DataManagementScreen() {
               setPalette(settingsStore.get('themePalette'));
               showAlert('Import Complete', successMessage(result.preview, result.backupName));
             } catch (error) {
-              showError(error);
+              showError('backup import', error);
             } finally {
               setIsImporting(false);
             }
@@ -194,7 +194,7 @@ export default function DataManagementScreen() {
         },
       ]);
     } catch (error) {
-      showError(error);
+      showError('backup import', error);
     } finally {
       setIsImporting(false);
     }
@@ -210,7 +210,7 @@ export default function DataManagementScreen() {
     try {
       announce(await exportSessions({ format, sortDirection, timeZone, destination }));
     } catch (error) {
-      showError(error);
+      showError('session export', error);
     } finally {
       setIsGenerating(false);
     }

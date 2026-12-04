@@ -24,7 +24,7 @@ export const healthSyncEngine = new HealthSyncEngine({
   onSettingsChanged: () => useSettings.getState().refresh(),
   onStateChanged: (snapshot) => healthSyncStore.setState(snapshot),
   log: __DEV__ ? (message) => console.log(message) : undefined,
-  reportError: (error) => Observe.reportError(error),
+  reportError: () => Observe.reportError(new Error('health connect sync failed')),
 });
 
 healthSyncStore.setState(healthSyncEngine.snapshot());

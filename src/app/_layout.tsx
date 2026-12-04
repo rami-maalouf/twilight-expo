@@ -27,7 +27,7 @@ configureForegroundNotifications();
 // the whole app (each call replaces the last), before any screen mounts. demo
 // builds run on seeded data, so their numbers stay out of production's
 Observe.configure({
-  integrations: { 'expo-router': true },
+  integrations: { 'expo-router': { filteredParams: ['id'] } },
   ...(isDemoMode ? { environment: 'demo' } : {}),
 });
 

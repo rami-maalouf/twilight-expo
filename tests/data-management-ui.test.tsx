@@ -2,6 +2,7 @@
 // demo isolation, the import preview / confirm / success alerts and error copy.
 // file io and the share sheet are mocked; the archive logic has its own tests.
 import { act, cleanup, fireEvent, render } from '@testing-library/react-native';
+import { Observe } from 'expo-observe';
 import { ToastAndroid } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -155,6 +156,7 @@ describe('data management screen', () => {
     await fireEvent.press(getByTestId('import-backup'));
     await flush();
     expect(alertSpy).toHaveBeenCalledWith('Data Error', 'This backup uses schema version 9, which this app version cannot import.');
+    expect(Observe.reportError).not.toHaveBeenCalled();
   });
 
   test('exports: full backup and sessions with the chosen options', async () => {
@@ -173,10 +175,12 @@ describe('data management screen', () => {
       timeZone: 'utc',
       destination: 'share',
     });
-    mocked.exportSessions.mockRejectedValueOnce(new Error('disk full'));
+    const deviceError = 'Could not write private-sleep-export.csv';
+    mocked.exportSessions.mockRejectedValueOnce(new Error(deviceError));
     await fireEvent.press(getByTestId('export-sessions'));
     await flush();
-    expect(alertSpy).toHaveBeenCalledWith('Data Error', 'disk full');
+    expect(alertSpy).toHaveBeenCalledWith('Data Error', deviceError);
+    expect(Observe.reportError).toHaveBeenCalledWith(expect.objectContaining({ message: 'session export failed' }));
   });
 
   describe('android save to device', () => {
