@@ -9,6 +9,7 @@ import { NativeSymbol as SymbolView } from '@/components/common/NativeSymbol';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/common/Card';
+import { OverscrollShine } from '@/components/overscroll';
 import { ON_FILL_RIPPLE, PressableFeedback } from '@/components/common/PressableFeedback';
 import { formatDurationHm } from '@/domain/metrics/chart-data';
 import type { SleepSession } from '@/domain/models';
@@ -57,15 +58,18 @@ function BigActionButton({
   onPress: () => void;
   testID?: string;
 }) {
+  // a pull past either edge of the dashboard makes the main action glow
   return (
-    <PressableFeedback
-      testID={testID}
-      accessibilityRole="button"
-      onPress={onPress}
-      rippleColor={ON_FILL_RIPPLE}
-      style={[styles.actionButton, { backgroundColor: color }]}>
-      <Text style={styles.actionLabel}>{label}</Text>
-    </PressableFeedback>
+    <OverscrollShine color={color} borderRadius={styles.actionButton.borderRadius} brighten style={styles.actionShine}>
+      <PressableFeedback
+        testID={testID}
+        accessibilityRole="button"
+        onPress={onPress}
+        rippleColor={ON_FILL_RIPPLE}
+        style={[styles.actionButton, { backgroundColor: color }]}>
+        <Text style={styles.actionLabel}>{label}</Text>
+      </PressableFeedback>
+    </OverscrollShine>
   );
 }
 
@@ -169,6 +173,7 @@ const styles = StyleSheet.create({
   stack: { gap: 10, alignItems: 'center' },
   leftAligned: { alignSelf: 'stretch' },
   sleepingTitle: { fontSize: 15, fontWeight: '600' },
+  actionShine: { alignSelf: 'stretch' },
   actionButton: {
     alignSelf: 'stretch',
     borderRadius: 12,

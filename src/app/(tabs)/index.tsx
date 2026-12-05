@@ -8,12 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeSymbol as SymbolView } from '@/components/common/NativeSymbol';
 import { formatDashboardDate } from '@/utils/locale-format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { Card } from '@/components/common/Card';
 import { IconButton } from '@/components/common/IconButton';
 import { FadeInSlide } from '@/components/common/FadeInSlide';
 import { Screen } from '@/components/common/Screen';
+import { OverscrollArea, OverscrollStack, useOverscroll } from '@/components/overscroll';
 import { InsightPills } from '@/components/dashboard/InsightPills';
 import { SegmentedPicker } from '@/components/dashboard/SegmentedPicker';
 import { StatusCard } from '@/components/dashboard/StatusCard';
@@ -277,12 +279,20 @@ export default function DashboardScreen() {
   const chartWidth = width - 16 * 2 - 16 * 2;
   const hasWeekData = trackedDataPoints(weekData).length > 0;
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
   useScrollToTop(scrollRef);
+  const { overscroll, gesture, listProps } = useOverscroll();
+  const paddingTop = insets.top + (Platform.OS === 'android' ? 16 : 12);
 
   return (
     <Screen>
-      <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, { paddingTop: insets.top + (Platform.OS === 'android' ? 16 : 12) }]} showsVerticalScrollIndicator={false}>
+      <OverscrollArea value={overscroll} gesture={gesture}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        {...listProps}
+        contentContainerStyle={[styles.content, { paddingTop }]}
+        showsVerticalScrollIndicator={false}>
+        <OverscrollStack paddingTop={paddingTop} paddingBottom={styles.content.paddingBottom} sideInset={styles.content.paddingHorizontal} gap={styles.content.gap}>
         <View style={styles.header}>
           <View style={styles.greetingRow}>
             <Pressable onPress={shuffleGreeting} hitSlop={6} style={styles.greetingButton}>
@@ -384,7 +394,9 @@ export default function DashboardScreen() {
             onToggle={onToggle}
           />
         </FadeInSlide>
-      </ScrollView>
+        </OverscrollStack>
+      </Animated.ScrollView>
+      </OverscrollArea>
     </Screen>
   );
 }

@@ -6,11 +6,13 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeSymbol as SymbolView } from '@/components/common/NativeSymbol';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { IconButton } from '@/components/common/IconButton';
 import { Screen } from '@/components/common/Screen';
+import { OverscrollArea, OverscrollStack, useOverscroll } from '@/components/overscroll';
 import { SegmentedPicker } from '@/components/dashboard/SegmentedPicker';
 import {
   ComponentsChart,
@@ -77,8 +79,10 @@ export default function MetricsScreen() {
   const optimalWakeMinutes = useSettings((s) => s.optimalWakeMinutes);
   const profileId = useSettings((s) => s.profileId);
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
   useScrollToTop(scrollRef);
+  const { overscroll, gesture, listProps } = useOverscroll();
+  const paddingTop = insets.top + (Platform.OS === 'android' ? 16 : 12);
 
   const [range, setRange] = useState<MetricsRange>('90D');
   const [filter, setFilter] = useState<Filter>('All');
@@ -199,11 +203,14 @@ export default function MetricsScreen() {
 
   return (
     <Screen>
-      <ScrollView
+      <OverscrollArea value={overscroll} gesture={gesture}>
+      <Animated.ScrollView
         ref={scrollRef}
+        {...listProps}
         testID="demo.metrics.scroll"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + (Platform.OS === 'android' ? 16 : 12) }]}
+        contentContainerStyle={[styles.content, { paddingTop }]}
         showsVerticalScrollIndicator={false}>
+        <OverscrollStack paddingTop={paddingTop} paddingBottom={styles.content.paddingBottom} sideInset={styles.content.paddingHorizontal} gap={styles.content.gap}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>Metrics</Text>
           <View style={styles.toolbar}>
@@ -339,7 +346,9 @@ export default function MetricsScreen() {
             <MultiStatCard stats={nerdStats} />
           </>
         )}
-      </ScrollView>
+        </OverscrollStack>
+      </Animated.ScrollView>
+      </OverscrollArea>
     </Screen>
   );
 }

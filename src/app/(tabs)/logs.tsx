@@ -2,14 +2,23 @@
 // large title, + toolbar button, valid sessions newest first, swipe to delete,
 // tap to edit (editor sheet lands in task 13)
 import { NativeSymbol as SymbolView } from '@/components/common/NativeSymbol';
-import { useCallback, useRef } from 'react';
-import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { useCallback } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LogRow } from '@/components/logs/LogRow';
 import { PressableFeedback } from '@/components/common/PressableFeedback';
 import { Screen } from '@/components/common/Screen';
+import {
+  OverscrollArea,
+  OverscrollGlow,
+  overscrollGlowLayer,
+  OverscrollShine,
+  OverscrollSpread,
+  useOverscroll,
+} from '@/components/overscroll';
 import type { SleepSession } from '@/domain/models';
 import { useSleepStore } from '@/state/app-sleep-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -17,8 +26,10 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function LogsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const listRef = useRef<any>(null);
-  useScrollToTop(listRef);
+  const scrollRef = useAnimatedRef<Animated.FlatList<SleepSession>>();
+  useScrollToTop(scrollRef);
+  const { overscroll, gesture, listProps } = useOverscroll();
+  const paddingTop = insets.top + (Platform.OS === 'android' ? 16 : 12);
   const sessions = useSleepStore((s) => s.sessions);
   const deleteSession = useSleepStore((s) => s.deleteSession);
   const refresh = useSleepStore((s) => s.refresh);
@@ -35,23 +46,36 @@ export default function LogsScreen() {
 
   return (
     <Screen>
-      <FlatList
-        ref={listRef}
+      <OverscrollArea value={overscroll} gesture={gesture}>
+      <Animated.FlatList
+        ref={scrollRef}
+        {...listProps}
         data={sessions}
         keyExtractor={(s) => s.id}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + (Platform.OS === 'android' ? 16 : 12) }]}
+        contentContainerStyle={[styles.content, { paddingTop }]}
+        // the light stays behind the rows at both edges
+        ListHeaderComponentStyle={overscrollGlowLayer}
+        ListFooterComponentStyle={overscrollGlowLayer}
+        ListFooterComponent={
+          <OverscrollGlow edge="bottom" edgeInset={styles.content.paddingBottom} sideInset={styles.content.paddingHorizontal} contentGap={0} />
+        }
         ListHeaderComponent={
-          <View style={styles.header}>
+          <>
+          <OverscrollGlow edge="top" edgeInset={paddingTop} sideInset={styles.content.paddingHorizontal} contentGap={0} />
+          <OverscrollSpread index={0} count={sessions.length + 1} style={styles.header}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>Sleep Logs</Text>
-            <PressableFeedback
-              testID="add-log"
-              accessibilityRole="button"
-              accessibilityLabel="Add sleep log"
-              onPress={() => openEditor(null)}
-              style={[styles.addButton, { backgroundColor: theme.name === 'sunset' ? 'rgba(255, 255, 255, 0.65)' : 'rgba(28, 28, 30, 0.7)' }]}>
-              <SymbolView name="plus" size={22} tintColor={theme.accent} />
-            </PressableFeedback>
-          </View>
+            <OverscrollShine color={theme.accent} borderRadius={styles.addButton.borderRadius} strength={0.8}>
+              <PressableFeedback
+                testID="add-log"
+                accessibilityRole="button"
+                accessibilityLabel="Add sleep log"
+                onPress={() => openEditor(null)}
+                style={[styles.addButton, { backgroundColor: theme.name === 'sunset' ? 'rgba(255, 255, 255, 0.65)' : 'rgba(28, 28, 30, 0.7)' }]}>
+                <SymbolView name="plus" size={22} tintColor={theme.accent} />
+              </PressableFeedback>
+            </OverscrollShine>
+          </OverscrollSpread>
+          </>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
@@ -62,7 +86,10 @@ export default function LogsScreen() {
           </View>
         }
         renderItem={({ item, index }) => (
-          <View style={[index === 0 && styles.cardTop, index === sessions.length - 1 && styles.cardBottom, styles.cardBody]}>
+          <OverscrollSpread
+            index={index + 1}
+            count={sessions.length + 1}
+            style={[index === 0 && styles.cardTop, index === sessions.length - 1 && styles.cardBottom, styles.cardBody]}>
             <LogRow
               session={item}
               isFirst={index === 0}
@@ -70,9 +97,10 @@ export default function LogsScreen() {
               onPress={() => openEditor(item)}
               onDelete={() => deleteSession(item.id)}
             />
-          </View>
+          </OverscrollSpread>
         )}
       />
+      </OverscrollArea>
     </Screen>
   );
 }
